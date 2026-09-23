@@ -307,8 +307,10 @@ def cosine_angles(dR: Array) -> Array:
   return angles_between_all_triplets(dR, dR)
 
 
-def is_integer(x: Array) -> bool:
-  return x.dtype == jnp.int32 or x.dtype == jnp.int64
+def is_integer(x: Union[int, Array]) -> bool:
+  if isinstance(x, (int, jnp.integer)):
+    return True
+  return hasattr(x, "dtype") and (x.dtype == jnp.int32 or x.dtype == jnp.int64)
 
 
 def average_pair_correlation_results(gofr, species=None, n_species=None):
@@ -465,7 +467,8 @@ def pair_correlation(
       return g_R
 
   elif is_integer(species):
-    species_types = species
+    n_species_count = int(species)
+    species_types = list(range(n_species_count))
 
     def g_fn(R, species):
       dim = R.shape[-1]
@@ -477,7 +480,7 @@ def pair_correlation(
         g_R += [jnp.sum(mask_s * pairwise(d(Rs, R), dim), axis=(1,))]
       if compute_average:
         g_R = average_pair_correlation_results(
-          g_R, species, n_species=species_types
+          g_R, species, n_species=n_species_count
         )
       return g_R
 
